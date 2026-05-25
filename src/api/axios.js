@@ -1,6 +1,12 @@
 import axios from 'axios'
 
-const api = axios.create({ baseURL: '/api/v1' })
+// In dev, Vite proxy forwards /api → localhost backend.
+// In production (Vercel), VITE_API_URL points to the Render backend.
+const baseURL = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL}/api/v1`
+  : '/api/v1'
+
+const api = axios.create({ baseURL })
 
 api.interceptors.response.use(
   r => r,
@@ -9,7 +15,7 @@ api.interceptors.response.use(
       const refresh = localStorage.getItem('refresh_token')
       if (refresh) {
         try {
-          const { data } = await axios.post('/api/v1/auth/token/refresh', { refresh_token: refresh })
+          const { data } = await axios.post(`${baseURL}/auth/token/refresh`, { refresh_token: refresh })
           localStorage.setItem('token', data.access_token)
           api.defaults.headers.common['Authorization'] = `Bearer ${data.access_token}`
           err.config.headers['Authorization'] = `Bearer ${data.access_token}`
